@@ -1,4 +1,5 @@
 // game.js — Main entry point for Codebuilder Quest
+import MusicScene from './scenes/MusicScene.js';
 import SplashScene from './scenes/SplashScene.js';
 import StoryScene from './scenes/StoryScene.js';
 import NameScene from './scenes/NameScene.js';
@@ -44,6 +45,7 @@ const config = {
     MissionBriefScene,
     RoomScene,
     CavernsScene,
+    MusicScene, // Keep this last so it overlays all other scenes
   ]
 };
 

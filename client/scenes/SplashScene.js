@@ -5,6 +5,7 @@ export default class SplashScene extends Phaser.Scene {
 
   preload() {
     this.load.image('splash_bg', 'assets/world/splash_bg.png');
+    this.load.audio('redSkies', 'assets/audio/red-skies.mp3');
   }
 
   create() {
@@ -14,6 +15,41 @@ export default class SplashScene extends Phaser.Scene {
     // 1. Background image
     // -------------------------------------------------------------------------
     this.add.image(W / 2, H / 2, 'splash_bg').setDisplaySize(W, H);
+
+    // Reuse the track so returning here won't create overlapping music.
+   const music = this.sound.get('redSkies') || this.sound.add('redSkies', {
+   loop: true,
+   volume: 0.1,
+ });
+
+ // Music starts only when the player chooses to turn it on.
+ const musicButton = this.add.text(
+   this.scale.width - 15,
+   15,
+   music.isPlaying ? 'Music: ON' : 'Music: OFF',
+  { 
+     fontSize: '16px',
+     fontFamily: 'Courier New',
+     color: '#ffffff',
+     backgroundColor: '#1a1a2e',
+     padding: { x: 10, y: 8 },
+   } 
+ )
+   .setOrigin(1, 0)
+   .setDepth(100)
+  . setInteractive({ useHandCursor: true });
+
+ musicButton.on('pointerdown', () => {
+   if (music.isPlaying) {
+     music.pause();
+   } else if (music.isPaused) {
+     music.resume();
+   } else {
+    music.play();
+   }
+
+   musicButton.setText(music.isPlaying ? 'Music: ON' : 'Music: OFF');
+ });
 
     // -------------------------------------------------------------------------
     // 2. Glitch effect lines
