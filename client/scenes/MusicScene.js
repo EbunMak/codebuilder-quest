@@ -14,7 +14,7 @@ export default class MusicScene extends Phaser.Scene {
     });
 
     this.musicButton = this.add.text(
-      this.scale.width - 15,
+      15,
       15,
       'Music: OFF',
       {
@@ -25,7 +25,7 @@ export default class MusicScene extends Phaser.Scene {
         padding: { x: 10, y: 8 },
       }
     )
-      .setOrigin(1, 0)
+      .setOrigin(0, 0)
       .setScrollFactor(0)
       .setInteractive({ useHandCursor: true });
 
@@ -48,7 +48,26 @@ export default class MusicScene extends Phaser.Scene {
   }
 
   update() {
-    // Keep the control above newly opened game scenes.
-    this.scene.bringToTop();
+  this.scene.bringToTop();
+
+  const inCaverns = this.scene.isActive('CavernsScene');
+
+  if (inCaverns) {
+    const caverns = this.scene.get('CavernsScene');
+
+    const readingOrSolving =
+      caverns.isPuzzleOpen || !caverns.gameActive;
+
+    this.music.setVolume(readingOrSolving ? 0.025 : 0.1);
+
+    // Leave room for the level title in the top bar.
+    this.musicButton
+     .setOrigin(0, 1)
+     .setPosition(10, this.scale.height - 10);
+  } else {
+    this.musicButton
+      .setOrigin(0, 0)
+      .setPosition(15, 15);
   }
+}
 }
