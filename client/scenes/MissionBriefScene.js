@@ -127,10 +127,23 @@ export default class MissionBriefScene extends Phaser.Scene {
         d.fillCircle(370 + i * 20, 378, 5);
       });
 
-      prevText.setColor(index > 0 ? '#4a90d9' : '#333355');
-      nextText.setColor(index < pages.length - 1 ? '#4a90d9' : '#333355');
-      this.beginBtn.setVisible(index === pages.length - 1);
-      beginBtnBg.setVisible(index === pages.length - 1);
+      const isFirst = index === 0;
+      const isLast = index === pages.length - 1;
+
+      // Prev: hidden on the first page (nothing to go back to)
+      prevBg.setVisible(!isFirst);
+      prevText.setVisible(!isFirst);
+      prevZone.input.enabled = !isFirst;
+
+      // Next: hidden on the last page, where Begin Mission takes its place
+      nextBg.setVisible(!isLast);
+      nextText.setVisible(!isLast);
+      nextZone.input.enabled = !isLast;
+
+      // Begin Mission: only on the last page, in the same spot as Next
+      this.beginBtn.setVisible(isLast);
+      beginBtnBg.setVisible(isLast);
+      beginZone.input.enabled = isLast;
     };
 
     prevZone.on('pointerdown', () => {
@@ -141,20 +154,21 @@ export default class MissionBriefScene extends Phaser.Scene {
     });
 
     // -------------------------------------------------------------------------
-    // Begin Mission button (visible on last page only)
+    // Begin Mission button (last page only, replaces Next in the same row,
+    // right edge lined up with Next's right edge at x=720)
     // -------------------------------------------------------------------------
     const beginBtnBg = this.add.graphics();
     beginBtnBg.fillStyle(0xf5a623, 1);
-    beginBtnBg.fillRoundedRect(310, 450, 180, 36, 8);
+    beginBtnBg.fillRoundedRect(560, 400, 160, 34, 7);
 
-    this.beginBtn = this.add.text(400, 468, '▶  Begin Mission!', {
+    this.beginBtn = this.add.text(640, 417, '▶ Begin Mission!', {
       fontSize: '13px',
       color: '#1a1a2e',
       fontFamily: 'Courier New',
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    const beginZone = this.add.zone(400, 468, 180, 36)
+    const beginZone = this.add.zone(640, 417, 160, 34)
       .setInteractive({ useHandCursor: true });
 
     beginZone.on('pointerdown', () => {
