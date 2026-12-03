@@ -1,3 +1,5 @@
+import { onKeys } from '../utils/keys.js';
+
 export default class NameScene extends Phaser.Scene {
   constructor() {
     super({ key: 'NameScene' });
@@ -105,7 +107,7 @@ export default class NameScene extends Phaser.Scene {
     this.inputBoxGfx.lineStyle(1.5, 0x4a90d9, 1);
     this.inputBoxGfx.strokeRoundedRect(400 - 140, 315 - 22, 280, 44, 8);
 
-    this.nameDisplay = this.add.text(400, 315, 'Click here to type...', {
+    this.nameDisplay = this.add.text(400, 315, 'Click or press Enter to type...', {
       fontSize: '15px',
       color: '#555555',
       fontFamily: 'Courier New',
@@ -115,14 +117,15 @@ export default class NameScene extends Phaser.Scene {
     this.inputZone = this.add.zone(400, 315, 280, 44)
       .setInteractive({ useHandCursor: true });
 
-    this.inputZone.on('pointerdown', () => {
+    const askName = () => {
       const name = window.prompt('What is your Codebuilder name?');
       if (name && name.trim() !== '') {
         this.playerName = name.trim();
         this.nameDisplay.setText(this.playerName);
         this.nameDisplay.setColor('#ffffff');
       }
-    });
+    };
+    this.inputZone.on('pointerdown', askName);
 
     // -------------------------------------------------------------------------
     // Continue button
@@ -147,7 +150,7 @@ export default class NameScene extends Phaser.Scene {
     this.contBtnZone.on('pointerout', () => {
       this._drawContBtn(0xf5a623);
     });
-    this.contBtnZone.on('pointerdown', () => {
+    const continueOn = () => {
       if (this.playerName === '') {
         const warn = this.add.text(400, 358, 'Please enter your name first!', {
           fontSize: '12px',
@@ -181,7 +184,15 @@ export default class NameScene extends Phaser.Scene {
         window.playerData = { name: this.playerName, avatar: 'avatar1' };
         this.scene.start('CustomizeScene');
       });
-    });
+    };
+    this.contBtnZone.on('pointerdown', continueOn);
+
+    // Enter types a name first, then continues
+    const enter = () => {
+      if (this.playerName === '') askName();
+      else continueOn();
+    };
+    onKeys(this, { Enter: enter });
 
     // -------------------------------------------------------------------------
     // Initial dialog

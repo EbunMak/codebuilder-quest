@@ -1,3 +1,5 @@
+import { onKeys } from '../utils/keys.js';
+
 export default class MissionBriefScene extends Phaser.Scene {
   constructor() {
     super({ key: 'MissionBriefScene' });
@@ -165,29 +167,22 @@ export default class MissionBriefScene extends Phaser.Scene {
     const backBtn = addButton(10, 450, 100, 32, '← Back', BLUE, goBack);
 
     // keyboard: arrows to change page, enter/space to continue, esc to go back
-    const onKey = (event) => {
-      if (event.repeat) return;
-      if (event.key === 'ArrowLeft') {
-        prevBtn.flash();
-        goPrev();
-      } else if (event.key === 'ArrowRight') {
+    const goForward = () => {
+      if (this.pageIndex === pages.length - 1) {
+        beginBtn.flash();
+        this.time.delayedCall(200, beginMission);
+      } else {
         nextBtn.flash();
         goNext();
-      } else if (event.key === 'Enter' || event.key === ' ') {
-        if (this.pageIndex === pages.length - 1) {
-          beginBtn.flash();
-          this.time.delayedCall(200, beginMission);
-        } else {
-          nextBtn.flash();
-          goNext();
-        }
-      } else if (event.key === 'Escape') {
-        backBtn.flash();
-        this.time.delayedCall(200, goBack);
       }
     };
-    window.addEventListener('keydown', onKey);
-    this.events.once('shutdown', () => window.removeEventListener('keydown', onKey));
+    onKeys(this, {
+      ArrowLeft: () => { prevBtn.flash(); goPrev(); },
+      ArrowRight: () => { nextBtn.flash(); goNext(); },
+      Enter: goForward,
+      Space: goForward,
+      Escape: () => { backBtn.flash(); this.time.delayedCall(200, goBack); },
+    });
 
     const updatePage = (index) => {
       this.pageIndex = index;

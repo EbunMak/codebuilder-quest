@@ -1,3 +1,5 @@
+import { onKeys } from '../utils/keys.js';
+
 export default class TechHubScene extends Phaser.Scene {
   constructor() {
     super({ key: 'TechHubScene' });
@@ -194,9 +196,16 @@ export default class TechHubScene extends Phaser.Scene {
         });
       });
 
+    // pressing Enter in the code box joins, same as clicking Join Room
+    document.getElementById('room-code-input')
+      .addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') document.getElementById('join-room-btn').click();
+      });
+
     document.getElementById('solo-play-btn')
-      .addEventListener('click', () => {
+      .addEventListener('click', (event) => {
         console.log('Solo play clicked');
+        event.currentTarget.blur(); // so Enter starts the mission next
         this.soloMode = true;
         document.getElementById('room-status').style.color = '#f5a623';
         document.getElementById('room-status').textContent = 'Solo mode activated!';
@@ -220,7 +229,7 @@ export default class TechHubScene extends Phaser.Scene {
     const missionZone = this.add.zone(180, 428, 180, 36)
       .setInteractive({ useHandCursor: true });
 
-    missionZone.on('pointerdown', () => {
+    const startMission = () => {
       if (this.roomCode) {
         socket.emit('startMission', {
           code: this.roomCode,
@@ -235,7 +244,8 @@ export default class TechHubScene extends Phaser.Scene {
           yourRole: 'player1',
         });
       }
-    });
+    };
+    missionZone.on('pointerdown', startMission);
 
     // Override setVisible to keep bg in sync
     const origSetVisible = this.missionBtn.setVisible.bind(this.missionBtn);
@@ -395,9 +405,12 @@ export default class TechHubScene extends Phaser.Scene {
     }).setOrigin(0.5);
     jBtn.setVisible(hasJourney);
 
+    const openJourney = () => {
+      if (hasJourney && !this.closeJourney) this.showJourneyPopup(this.journeyData);
+    };
     if (hasJourney) {
       const jZone = this.add.zone(700, 471, 160, 32).setInteractive({ useHandCursor: true });
-      jZone.on('pointerdown', () => this.showJourneyPopup(this.journeyData));
+      jZone.on('pointerdown', openJourney);
     }
 
     if (this.fromMission && hasJourney) {
@@ -421,7 +434,7 @@ export default class TechHubScene extends Phaser.Scene {
 
     const backZone = this.add.zone(60, 471, 100, 32)
       .setInteractive({ useHandCursor: true });
-    backZone.on('pointerdown', () => {
+    const goBack = () => {
       socket.off('roomCreated');
       socket.off('roomJoined');
       socket.off('friendJoined');
@@ -430,6 +443,20 @@ export default class TechHubScene extends Phaser.Scene {
       socket.off('soloModeActivated');
       socket.off('missionStarting');
       this.scene.start('MapScene');
+    };
+    backZone.on('pointerdown', goBack);
+
+    // keyboard: Enter starts the mission, J opens the journey,
+    // Esc closes the journey popup or goes back
+    this.closeJourney = null;
+    onKeys(this, {
+      Enter: () => { if (this.missionBtn.visible && !this.closeJourney) startMission(); },
+      j: openJourney,
+      J: openJourney,
+      Escape: () => {
+        if (this.closeJourney) this.closeJourney();
+        else goBack();
+      },
     });
   }
 
@@ -698,7 +725,12 @@ export default class TechHubScene extends Phaser.Scene {
     els.push(closeBtn);
 
     const closeZone = this.add.zone(594, 76, 68, 28).setInteractive({ useHandCursor: true }).setDepth(43);
-    closeZone.on('pointerdown', () => els.forEach(e => e?.destroy()));
+    const close = () => {
+      els.forEach(e => e?.destroy());
+      this.closeJourney = null;
+    };
+    this.closeJourney = close;
+    closeZone.on('pointerdown', close);
     els.push(closeZone);
   }
 

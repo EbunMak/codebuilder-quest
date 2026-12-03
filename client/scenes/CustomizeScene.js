@@ -1,3 +1,5 @@
+import { onKeys } from '../utils/keys.js';
+
 export default class CustomizeScene extends Phaser.Scene {
   constructor() {
     super({ key: 'CustomizeScene' });
@@ -32,6 +34,18 @@ export default class CustomizeScene extends Phaser.Scene {
     this.selectedHair = null;
     this.selectedOutfit = null;
     this.cards = [];
+
+    // keyboard: 1/2/3 pick a card, Esc goes back a step, Enter finishes
+    this.cardPicks = [];
+    this.backAction = null;
+    this.doneAction = null;
+    onKeys(this, {
+      1: () => this.cardPicks[0]?.(),
+      2: () => this.cardPicks[1]?.(),
+      3: () => this.cardPicks[2]?.(),
+      Escape: () => this.backAction?.(),
+      Enter: () => this.doneAction?.(),
+    });
 
     // -------------------------------------------------------------------------
     // 1. Background
@@ -173,6 +187,8 @@ export default class CustomizeScene extends Phaser.Scene {
   clearCards() {
     this.cards.forEach(c => { if (c && c.destroy) c.destroy(); });
     this.cards = [];
+    this.cardPicks = [];
+    this.backAction = null;
     if (this.backBtn) { this.backBtn.destroy(); this.backBtn = null; }
   }
 
@@ -214,7 +230,7 @@ export default class CustomizeScene extends Phaser.Scene {
       lbl.setColor('#aaaaaa');
     });
 
-    hit.on('pointerdown', () => {
+    const pick = () => {
       this.tweens.add({
         targets: img,
         scaleX: 0.26,
@@ -223,9 +239,25 @@ export default class CustomizeScene extends Phaser.Scene {
         yoyo: true,
         onComplete: () => onClickFn(),
       });
+    };
+    hit.on('pointerdown', pick);
+
+    // which number key picks this card
+    const keyLabel = this.add.text(x - 54, y - 80, String(this.cardPicks.length + 1), {
+      fontSize: '10px',
+      color: '#4a90d9',
+      fontFamily: 'Courier New',
     });
 
-    this.cards.push(bg, img, lbl, hit);
+    this.cardPicks.push(() => {
+      drawBg(true);
+      this.characterDisplay.setTexture(imageKey);
+      lbl.setColor('#ffffff');
+      this.cardPicks = []; // ignore more key presses until the next step shows
+      pick();
+    });
+
+    this.cards.push(bg, img, lbl, keyLabel, hit);
   }
 
   // ---------------------------------------------------------------------------
@@ -285,7 +317,8 @@ export default class CustomizeScene extends Phaser.Scene {
         color: '#9b59b6',
         fontFamily: 'Courier New',
       }).setInteractive({ useHandCursor: true });
-      this.backBtn.on('pointerdown', () => this.showStep(1));
+      this.backAction = () => this.showStep(1);
+      this.backBtn.on('pointerdown', this.backAction);
     }
 
     if (step === 3) {
@@ -313,7 +346,8 @@ export default class CustomizeScene extends Phaser.Scene {
         color: '#9b59b6',
         fontFamily: 'Courier New',
       }).setInteractive({ useHandCursor: true });
-      this.backBtn.on('pointerdown', () => this.showStep(2));
+      this.backAction = () => this.showStep(2);
+      this.backBtn.on('pointerdown', this.backAction);
     }
   }
 
@@ -366,8 +400,7 @@ export default class CustomizeScene extends Phaser.Scene {
       btnBg.fillStyle(0xf5a623, 1);
       btnBg.fillRoundedRect(300, 345, 200, 48, 8);
     });
-    btnHit.on('pointerdown', () => {
-      this.scene.start('MapScene');
-    });
+    this.doneAction = () => this.scene.start('MapScene');
+    btnHit.on('pointerdown', this.doneAction);
   }
 }

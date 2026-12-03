@@ -1,3 +1,5 @@
+import { onKeys } from '../utils/keys.js';
+
 export default class StoryScene extends Phaser.Scene {
   constructor() {
     super({ key: 'StoryScene' });
@@ -150,7 +152,7 @@ export default class StoryScene extends Phaser.Scene {
     this.nextBtnZone.on('pointerout', () => {
       this._drawNextBtn(0xf5a623);
     });
-    this.nextBtnZone.on('pointerdown', () => {
+    const next = () => {
       if (this.isTyping) {
         if (this.typeTimer) this.typeTimer.remove();
         this.dialogText.setText(this.pages[this.currentPage].text);
@@ -163,20 +165,22 @@ export default class StoryScene extends Phaser.Scene {
       } else if (this.currentPage === 1) {
         this.scene.start('NameScene');
       }
-    });
+    };
+    this.nextBtnZone.on('pointerdown', next);
 
     // -------------------------------------------------------------------------
     // Skip button
     // -------------------------------------------------------------------------
+    const skip = () => this.scene.start('NameScene');
     this.add.text(755, 18, 'Skip intro >>', {
       fontSize: '11px',
       color: '#444444',
       fontFamily: 'Courier New',
       resolution: 2,
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => {
-        this.scene.start('NameScene');
-      });
+      .on('pointerdown', skip);
+
+    onKeys(this, { Enter: next, Space: next, Escape: skip });
 
     this.showPage(0);
   }

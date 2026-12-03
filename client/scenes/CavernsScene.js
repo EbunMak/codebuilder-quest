@@ -1,3 +1,5 @@
+import { onKeys } from '../utils/keys.js'
+
 export default class CavernsScene extends Phaser.Scene {
   constructor() { super('CavernsScene') }
 
@@ -32,15 +34,7 @@ export default class CavernsScene extends Phaser.Scene {
     this.puzzleElements = []
     this.journey = {}
     this.answerChoices = []
-
-    // number keys 1/2/3 pick an answer while a puzzle is open
-    const onKey = (event) => {
-      if (event.repeat || !this.isPuzzleOpen) return
-      const choice = this.answerChoices[Number(event.key) - 1]
-      if (choice && choice.hit.active) choice.pick()
-    }
-    window.addEventListener('keydown', onKey)
-    this.events.once('shutdown', () => window.removeEventListener('keydown', onKey))
+    this.enterAction = null // what Enter/Space does on the current screen
 
     this.add.image(400, 250, 'caverns_bg')
       .setDisplaySize(800, 500)
@@ -51,6 +45,22 @@ export default class CavernsScene extends Phaser.Scene {
 
     this.createHUD()
     this.showLevelTeaching(1)
+
+    // keyboard: 1/2/3 pick an answer, Enter/Space presses the main button, Esc exits
+    const pickAnswer = (i) => () => {
+      if (!this.isPuzzleOpen) return
+      const choice = this.answerChoices[i]
+      if (choice && choice.hit.active) choice.pick()
+    }
+    const enter = () => this.enterAction?.()
+    onKeys(this, {
+      1: pickAnswer(0),
+      2: pickAnswer(1),
+      3: pickAnswer(2),
+      Enter: enter,
+      Space: enter,
+      Escape: this.exitCaverns,
+    })
   }
 
   createHUD() {
@@ -85,10 +95,11 @@ export default class CavernsScene extends Phaser.Scene {
       fontFamily: 'Courier New'
     }).setOrigin(0.5).setDepth(31)
     exit.setInteractive({ useHandCursor: true })
-    exit.on('pointerdown', () => {
+    this.exitCaverns = () => {
       this.cleanupLevel()
       this.scene.start('MapScene')
-    })
+    }
+    exit.on('pointerdown', this.exitCaverns)
   }
 
   showLevelTeaching(level) {
@@ -300,21 +311,20 @@ export default class CavernsScene extends Phaser.Scene {
       btnBg.fillStyle(0xf5a623, 1)
       btnBg.fillRoundedRect(510, 388, 220, 44, 8)
     })
-    btnHit.on('pointerdown', () => {
+    const start = () => {
       this.clearTeaching()
       this.startLevel(level)
-    })
+    }
+    btnHit.on('pointerdown', start)
     this.teachElements.push(btnHit)
+    this.enterAction = start
 
     const skip = this.add.text(755, 458, 'skip >>', {
       fontSize: '10px', color: '#333333',
       fontFamily: 'Courier New'
     }).setOrigin(1).setDepth(17)
     skip.setInteractive({ useHandCursor: true })
-    skip.on('pointerdown', () => {
-      this.clearTeaching()
-      this.startLevel(level)
-    })
+    skip.on('pointerdown', start)
     this.teachElements.push(skip)
   }
 
@@ -391,6 +401,7 @@ export default class CavernsScene extends Phaser.Scene {
     this.cannonGraphic?.destroy()
     this.cannonFireBtn?.destroy()
     this.cannonFireLabel?.destroy()
+    this.cannonFireHint?.destroy()
 
     this.cannonGraphic = this.add.graphics().setDepth(8)
     this.cannonGraphic.fillStyle(0x888888, 1)
@@ -417,10 +428,18 @@ export default class CavernsScene extends Phaser.Scene {
 
     const fireZone = this.add.rectangle(152, 283, 80, 26, 0xffffff, 0).setDepth(10)
     fireZone.setInteractive({ useHandCursor: true })
-    fireZone.on('pointerdown', () => {
+    const fire = () => {
       if (!this.gameActive || this.isPuzzleOpen) return
       this.showWaveQuestion(this.currentWave, this.currentWaveCount)
-    })
+    }
+    fireZone.on('pointerdown', fire)
+    this.enterAction = fire
+
+    this.cannonFireHint = this.add.text(152, 304, 'or press Space', {
+      fontSize: '9px', color: '#f5a623',
+      fontFamily: 'Courier New'
+    }).setOrigin(0.5).setDepth(10)
+
     // store so cleanupLevel can destroy it
     this.cannonZone = fireZone
   }
@@ -801,7 +820,7 @@ export default class CavernsScene extends Phaser.Scene {
     h.setInteractive({ useHandCursor: true })
     lcEls.push(h)
 
-    h.on('pointerdown', () => {
+    const nextLevel = () => {
       lcEls.forEach(e => e?.destroy())
       this.puzzleElements?.forEach(e => e?.destroy())
       this.puzzleElements = []
@@ -809,7 +828,9 @@ export default class CavernsScene extends Phaser.Scene {
       this.teachElements = []
       this.cleanupMinions()
       this.showLevelTeaching(L + 1)
-    })
+    }
+    h.on('pointerdown', nextLevel)
+    this.enterAction = nextLevel
   }
 
   showGameOver() {
@@ -856,7 +877,7 @@ export default class CavernsScene extends Phaser.Scene {
     const rh = this.add.rectangle(290, 382, 160, 44, 0xffffff, 0).setDepth(102)
     rh.setInteractive({ useHandCursor: true })
     goEls.push(rh)
-    rh.on('pointerdown', () => {
+    const tryAgain = () => {
       this.lives = 3; this.score = 0
       this.livesText.setText('Lives: 3')
       this.scoreText.setText('Score: 0')
@@ -864,7 +885,9 @@ export default class CavernsScene extends Phaser.Scene {
       this.teachElements?.forEach(e => e?.destroy())
       this.teachElements = []
       this.showLevelTeaching(1)
-    })
+    }
+    rh.on('pointerdown', tryAgain)
+    this.enterAction = tryAgain
 
     const hb = this.add.graphics().setDepth(101)
     hb.fillStyle(0x2d1b4e, 1)
@@ -928,9 +951,11 @@ export default class CavernsScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(27)
     const wh = this.add.rectangle(400, 409, 200, 48, 0xffffff, 0).setDepth(27)
     wh.setInteractive({ useHandCursor: true })
-    wh.on('pointerdown', () => {
+    const backToHub = () => {
       this.scene.start('TechHubScene', { journey: this.journey, fromMission: true })
-    })
+    }
+    wh.on('pointerdown', backToHub)
+    this.enterAction = backToHub
   }
 
   cleanupMinions() {
@@ -949,7 +974,9 @@ export default class CavernsScene extends Phaser.Scene {
     this.cannonGraphic?.destroy()
     this.cannonFireBtn?.destroy()
     this.cannonFireLabel?.destroy()
+    this.cannonFireHint?.destroy()
     this.cannonZone?.destroy()
+    this.enterAction = null
   }
 
   update() {

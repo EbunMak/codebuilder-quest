@@ -1,3 +1,5 @@
+import { onKeys } from '../utils/keys.js';
+
 export default class MapScene extends Phaser.Scene {
   constructor() {
     super({ key: 'MapScene' });
@@ -67,9 +69,8 @@ export default class MapScene extends Phaser.Scene {
       fontFamily: 'Courier New',
     }).setOrigin(0.5);
 
-    apartment.on('pointerdown', () => {
-      this.scene.start('ApartmentScene');
-    });
+    const goApartment = () => this.scene.start('ApartmentScene');
+    apartment.on('pointerdown', goApartment);
 
     // -------------------------------------------------------------------------
     // 5. Tech Hub building
@@ -103,7 +104,8 @@ export default class MapScene extends Phaser.Scene {
       repeat: -1,
     });
 
-    techhub.on('pointerdown', () => this.scene.start('TechHubScene'));
+    const goTechHub = () => this.scene.start('TechHubScene');
+    techhub.on('pointerdown', goTechHub);
 
     // -------------------------------------------------------------------------
     // 6. Ada hint bubble bottom left
@@ -116,7 +118,7 @@ export default class MapScene extends Phaser.Scene {
     hintBg.lineStyle(1, 0x4a90d9, 1);
     hintBg.strokeRoundedRect(62, 438, 240, 52, 8);
 
-    this.add.text(76, 450, 'Click a building\nto explore!', {
+    this.add.text(76, 446, 'Click a building to explore!\nKeys: 1 Hub  2 Home  3 Friends', {
       fontSize: '11px',
       color: '#ffffff',
       fontFamily: 'Courier New',
@@ -150,6 +152,17 @@ export default class MapScene extends Phaser.Scene {
       friendsBtnBg.fillRoundedRect(665, 442, 130, 36, 7);
     });
     friendsBtnZone.on('pointerdown', () => this._showFriendsOverlay());
+
+    // keyboard: while the friends popup is open, Enter/Esc only close it
+    this.closeOverlay = null;
+    const ifNoPopup = (action) => () => { if (!this.closeOverlay) action(); };
+    onKeys(this, {
+      1: ifNoPopup(goTechHub),
+      2: ifNoPopup(goApartment),
+      3: ifNoPopup(() => this._showFriendsOverlay()),
+      Enter: () => this.closeOverlay?.(),
+      Escape: () => this.closeOverlay?.(),
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -199,7 +212,11 @@ export default class MapScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     overlay.push(closeZone);
 
-    const destroy = () => overlay.forEach(o => o.destroy());
+    const destroy = () => {
+      overlay.forEach(o => o.destroy());
+      this.closeOverlay = null;
+    };
+    this.closeOverlay = destroy;
 
     closeZone.on('pointerdown', destroy);
   }

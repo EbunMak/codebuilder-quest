@@ -1,3 +1,5 @@
+import { onKeys } from '../utils/keys.js';
+
 export default class SplashScene extends Phaser.Scene {
   constructor() {
     super({ key: 'SplashScene' });
@@ -60,9 +62,9 @@ export default class SplashScene extends Phaser.Scene {
     devBtnZone.on('pointerout', () => {
       this._drawDevBtn(0xf5a623);
     });
-    devBtnZone.on('pointerdown', () => {
-      this.scene.start('StoryScene');
-    });
+    const start = () => this.scene.start('StoryScene');
+    devBtnZone.on('pointerdown', start);
+    onKeys(this, { Enter: start, Space: start });
 
     // -------------------------------------------------------------------------
     // 5. Dev skip button

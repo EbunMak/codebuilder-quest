@@ -1,3 +1,5 @@
+import { onKeys } from '../utils/keys.js';
+
 export default class ApartmentScene extends Phaser.Scene {
   constructor() {
     super({ key: 'ApartmentScene' });
@@ -74,6 +76,8 @@ export default class ApartmentScene extends Phaser.Scene {
 
     const backZone = this.add.zone(60, 465, 100, 32)
       .setInteractive({ useHandCursor: true });
-    backZone.on('pointerdown', () => this.scene.start('MapScene'));
+    const goBack = () => this.scene.start('MapScene');
+    backZone.on('pointerdown', goBack);
+    onKeys(this, { Escape: goBack });
   }
 }
