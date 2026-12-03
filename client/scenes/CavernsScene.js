@@ -31,6 +31,16 @@ export default class CavernsScene extends Phaser.Scene {
     this.teachElements = []
     this.puzzleElements = []
     this.journey = {}
+    this.answerChoices = []
+
+    // number keys 1/2/3 pick an answer while a puzzle is open
+    const onKey = (event) => {
+      if (event.repeat || !this.isPuzzleOpen) return
+      const choice = this.answerChoices[Number(event.key) - 1]
+      if (choice && choice.hit.active) choice.pick()
+    }
+    window.addEventListener('keydown', onKey)
+    this.events.once('shutdown', () => window.removeEventListener('keydown', onKey))
 
     this.add.image(400, 250, 'caverns_bg')
       .setDisplaySize(800, 500)
@@ -606,36 +616,36 @@ export default class CavernsScene extends Phaser.Scene {
     this.puzzleElements.push(this.fbTxt)
 
     const ox = [473, 598, 723]
+    this.answerChoices = []
     q.opts.forEach((opt, i) => {
       const bb = this.add.graphics().setDepth(21)
-      bb.fillStyle(0x1e3a5f, 1)
-      bb.fillRoundedRect(ox[i] - 48, 300, 96, 58, 8)
-      bb.lineStyle(1.5, 0x4a90d9, 1)
-      bb.strokeRoundedRect(ox[i] - 48, 300, 96, 58, 8)
+      const drawBtn = (highlight) => {
+        bb.clear()
+        bb.fillStyle(highlight ? 0x2d5a8e : 0x1e3a5f, 1)
+        bb.fillRoundedRect(ox[i] - 48, 300, 96, 58, 8)
+        bb.lineStyle(1.5, highlight ? 0xf5a623 : 0x4a90d9, 1)
+        bb.strokeRoundedRect(ox[i] - 48, 300, 96, 58, 8)
+      }
+      drawBtn(false)
 
       const bt = this.add.text(ox[i], 329, opt, {
         fontSize: '24px', color: '#ffffff',
         fontFamily: 'Courier New', fontStyle: 'bold'
       }).setOrigin(0.5).setDepth(22)
 
+      // which number key picks this answer
+      const keyLabel = this.add.text(ox[i] - 42, 304, String(i + 1), {
+        fontSize: '10px', color: '#4a90d9',
+        fontFamily: 'Courier New'
+      }).setDepth(22)
+
       const bh = this.add.rectangle(ox[i], 329, 96, 58, 0xffffff, 0).setDepth(22)
       bh.setInteractive({ useHandCursor: true })
 
-      bh.on('pointerover', () => {
-        bb.clear()
-        bb.fillStyle(0x2d5a8e, 1)
-        bb.fillRoundedRect(ox[i] - 48, 300, 96, 58, 8)
-        bb.lineStyle(1.5, 0xf5a623, 1)
-        bb.strokeRoundedRect(ox[i] - 48, 300, 96, 58, 8)
-      })
-      bh.on('pointerout', () => {
-        bb.clear()
-        bb.fillStyle(0x1e3a5f, 1)
-        bb.fillRoundedRect(ox[i] - 48, 300, 96, 58, 8)
-        bb.lineStyle(1.5, 0x4a90d9, 1)
-        bb.strokeRoundedRect(ox[i] - 48, 300, 96, 58, 8)
-      })
-      bh.on('pointerdown', () => {
+      bh.on('pointerover', () => drawBtn(true))
+      bh.on('pointerout', () => drawBtn(false))
+
+      const pick = () => {
         if (this.journey[this.currentLevel]) this.journey[this.currentLevel].attempts++
         if (opt === q.ans) {
           this.isPuzzleOpen = false
@@ -662,8 +672,20 @@ export default class CavernsScene extends Phaser.Scene {
           })
           this.playerHit()
         }
+      }
+      bh.on('pointerdown', pick)
+
+      // keyboard: highlight the button for a moment, then pick it
+      this.answerChoices.push({
+        hit: bh,
+        pick: () => {
+          drawBtn(true)
+          this.time.delayedCall(200, () => { if (bb.active) drawBtn(false) })
+          pick()
+        }
       })
-      this.puzzleElements.push(bb, bt, bh)
+
+      this.puzzleElements.push(bb, bt, keyLabel, bh)
     })
   }
 
