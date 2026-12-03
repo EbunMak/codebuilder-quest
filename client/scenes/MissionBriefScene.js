@@ -158,13 +158,22 @@ export default class MissionBriefScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
 
     beginZone.on('pointerdown', () => {
-      this.scene.start('CavernsScene', {
-        roomCode: this.scene.settings.data?.roomCode,
-        soloMode: this.scene.settings.data?.soloMode,
-        playerCount: this.scene.settings.data?.playerCount,
-        yourRole: this.scene.settings.data?.yourRole,
-      });
-    });
+  // Prevent clicking the hidden button on earlier pages.
+  if (this.pageIndex !== pages.length - 1) return;
+
+  const missionData = this.scene.settings.data || {};
+  const multiplayer =
+    missionData.soloMode !== true &&
+    (
+      Boolean(missionData.roomCode) ||
+      missionData.playerCount > 1
+    );
+
+  this.scene.start(
+    multiplayer ? 'CavernsScene' : 'AssessmentScene',
+    { ...missionData }
+  );
+});
 
     this.beginBtn.setVisible(false);
     beginBtnBg.setVisible(false);
