@@ -85,37 +85,76 @@ export default class MissionBriefScene extends Phaser.Scene {
     }
 
     // -------------------------------------------------------------------------
-    // Navigation: Prev / Next
+    // Buttons
     // -------------------------------------------------------------------------
-    const prevBg = this.add.graphics();
-    prevBg.fillStyle(0x1a2a4a, 1);
-    prevBg.fillRoundedRect(80, 400, 100, 34, 7);
-    prevBg.lineStyle(1, 0x4a90d9, 0.6);
-    prevBg.strokeRoundedRect(80, 400, 100, 34, 7);
+    const BLUE = { normal: 0x1a2a4a, hover: 0x2d5a8e, press: 0x0f1f3a, text: '#4a90d9' };
+    const ORANGE = { normal: 0xf5a623, hover: 0xffd700, press: 0xd4891a, text: '#1a1a2e' };
 
-    const prevText = this.add.text(130, 417, '← Prev', {
-      fontSize: '12px',
-      color: '#4a90d9',
-      fontFamily: 'Courier New',
-    }).setOrigin(0.5);
+    const addButton = (x, y, w, h, label, colors, onClick) => {
+      const bg = this.add.graphics();
+      const text = this.add.text(x + w / 2, y + h / 2, label, {
+        fontSize: '12px',
+        color: colors.text,
+        fontFamily: 'Courier New',
+      }).setOrigin(0.5);
 
-    const prevZone = this.add.zone(130, 417, 100, 34)
-      .setInteractive({ useHandCursor: true });
+      const draw = (fill) => {
+        bg.clear();
+        bg.fillStyle(fill, 1);
+        bg.fillRoundedRect(x, y, w, h, 7);
+        if (colors === BLUE) {
+          const isNormal = fill === BLUE.normal;
+          bg.lineStyle(1, isNormal ? 0x4a90d9 : 0xf5a623, 1);
+          bg.strokeRoundedRect(x, y, w, h, 7);
+          text.setColor(isNormal ? BLUE.text : '#ffffff');
+        }
+      };
+      draw(colors.normal);
 
-    const nextBg = this.add.graphics();
-    nextBg.fillStyle(0x1a2a4a, 1);
-    nextBg.fillRoundedRect(620, 400, 100, 34, 7);
-    nextBg.lineStyle(1, 0x4a90d9, 0.6);
-    nextBg.strokeRoundedRect(620, 400, 100, 34, 7);
+      const zone = this.add.zone(x + w / 2, y + h / 2, w, h)
+        .setInteractive({ useHandCursor: true });
 
-    const nextText = this.add.text(670, 417, 'Next →', {
-      fontSize: '12px',
-      color: '#4a90d9',
-      fontFamily: 'Courier New',
-    }).setOrigin(0.5);
+      zone.on('pointerover', () => draw(colors.hover));
+      zone.on('pointerout', () => draw(colors.normal));
+      zone.on('pointerdown', () => {
+        draw(colors.press);
+        onClick();
+      });
+      zone.on('pointerup', () => draw(colors.hover));
 
-    const nextZone = this.add.zone(670, 417, 100, 34)
-      .setInteractive({ useHandCursor: true });
+      return { bg, text, zone, reset: () => draw(colors.normal) };
+    };
+
+    // hides a button and stops it being clickable
+    const showButton = (btn, show) => {
+      btn.bg.setVisible(show);
+      btn.text.setVisible(show);
+      btn.zone.input.enabled = show;
+      if (!show) btn.reset();
+    };
+
+    const prevBtn = addButton(80, 400, 100, 34, '← Prev', BLUE, () => {
+      if (this.pageIndex > 0) updatePage(this.pageIndex - 1);
+    });
+
+    const nextBtn = addButton(620, 400, 100, 34, 'Next →', BLUE, () => {
+      if (this.pageIndex < pages.length - 1) updatePage(this.pageIndex + 1);
+    });
+
+    // goes where Next is on the last page
+    const beginBtn = addButton(560, 400, 160, 34, '▶ Begin Mission!', ORANGE, () => {
+      this.scene.start('CavernsScene', {
+        roomCode: this.scene.settings.data?.roomCode,
+        soloMode: this.scene.settings.data?.soloMode,
+        playerCount: this.scene.settings.data?.playerCount,
+        yourRole: this.scene.settings.data?.yourRole,
+      });
+    });
+    beginBtn.text.setFontSize(13).setFontStyle('bold');
+
+    addButton(10, 450, 100, 32, '← Back', BLUE, () => {
+      this.scene.start('TechHubScene');
+    });
 
     const updatePage = (index) => {
       this.pageIndex = index;
@@ -127,80 +166,11 @@ export default class MissionBriefScene extends Phaser.Scene {
         d.fillCircle(370 + i * 20, 378, 5);
       });
 
-      const isFirst = index === 0;
       const isLast = index === pages.length - 1;
-
-      // Prev: hidden on the first page (nothing to go back to)
-      prevBg.setVisible(!isFirst);
-      prevText.setVisible(!isFirst);
-      prevZone.input.enabled = !isFirst;
-
-      // Next: hidden on the last page, where Begin Mission takes its place
-      nextBg.setVisible(!isLast);
-      nextText.setVisible(!isLast);
-      nextZone.input.enabled = !isLast;
-
-      // Begin Mission: only on the last page, in the same spot as Next
-      this.beginBtn.setVisible(isLast);
-      beginBtnBg.setVisible(isLast);
-      beginZone.input.enabled = isLast;
+      showButton(prevBtn, index > 0);
+      showButton(nextBtn, !isLast);
+      showButton(beginBtn, isLast);
     };
-
-    prevZone.on('pointerdown', () => {
-      if (this.pageIndex > 0) updatePage(this.pageIndex - 1);
-    });
-    nextZone.on('pointerdown', () => {
-      if (this.pageIndex < pages.length - 1) updatePage(this.pageIndex + 1);
-    });
-
-    // -------------------------------------------------------------------------
-    // Begin Mission button (last page only, replaces Next in the same row,
-    // right edge lined up with Next's right edge at x=720)
-    // -------------------------------------------------------------------------
-    const beginBtnBg = this.add.graphics();
-    beginBtnBg.fillStyle(0xf5a623, 1);
-    beginBtnBg.fillRoundedRect(560, 400, 160, 34, 7);
-
-    this.beginBtn = this.add.text(640, 417, '▶ Begin Mission!', {
-      fontSize: '13px',
-      color: '#1a1a2e',
-      fontFamily: 'Courier New',
-      fontStyle: 'bold',
-    }).setOrigin(0.5);
-
-    const beginZone = this.add.zone(640, 417, 160, 34)
-      .setInteractive({ useHandCursor: true });
-
-    beginZone.on('pointerdown', () => {
-      this.scene.start('CavernsScene', {
-        roomCode: this.scene.settings.data?.roomCode,
-        soloMode: this.scene.settings.data?.soloMode,
-        playerCount: this.scene.settings.data?.playerCount,
-        yourRole: this.scene.settings.data?.yourRole,
-      });
-    });
-
-    this.beginBtn.setVisible(false);
-    beginBtnBg.setVisible(false);
-
-    // -------------------------------------------------------------------------
-    // Back button
-    // -------------------------------------------------------------------------
-    const backBg = this.add.graphics();
-    backBg.fillStyle(0x1a1a2e, 1);
-    backBg.fillRoundedRect(10, 450, 100, 32, 6);
-    backBg.lineStyle(1, 0x4a90d9, 0.6);
-    backBg.strokeRoundedRect(10, 450, 100, 32, 6);
-
-    this.add.text(60, 466, '← Back', {
-      fontSize: '12px',
-      color: '#4a90d9',
-      fontFamily: 'Courier New',
-    }).setOrigin(0.5);
-
-    const backZone = this.add.zone(60, 466, 100, 32)
-      .setInteractive({ useHandCursor: true });
-    backZone.on('pointerdown', () => this.scene.start('TechHubScene'));
 
     // Initialise nav state
     updatePage(0);
