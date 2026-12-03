@@ -122,7 +122,13 @@ export default class MissionBriefScene extends Phaser.Scene {
       });
       zone.on('pointerup', () => draw(colors.hover));
 
-      return { bg, text, zone, reset: () => draw(colors.normal) };
+      // highlights the button for a moment, used for keyboard presses
+      const flash = () => {
+        draw(colors.hover);
+        this.time.delayedCall(200, () => draw(colors.normal));
+      };
+
+      return { bg, text, zone, flash, reset: () => draw(colors.normal) };
     };
 
     // hides a button and stops it being clickable
@@ -133,28 +139,55 @@ export default class MissionBriefScene extends Phaser.Scene {
       if (!show) btn.reset();
     };
 
-    const prevBtn = addButton(80, 400, 100, 34, '← Prev', BLUE, () => {
+    const goPrev = () => {
       if (this.pageIndex > 0) updatePage(this.pageIndex - 1);
-    });
-
-    const nextBtn = addButton(620, 400, 100, 34, 'Next →', BLUE, () => {
+    };
+    const goNext = () => {
       if (this.pageIndex < pages.length - 1) updatePage(this.pageIndex + 1);
-    });
-
-    // goes where Next is on the last page
-    const beginBtn = addButton(560, 400, 160, 34, '▶ Begin Mission!', ORANGE, () => {
+    };
+    const beginMission = () => {
       this.scene.start('CavernsScene', {
         roomCode: this.scene.settings.data?.roomCode,
         soloMode: this.scene.settings.data?.soloMode,
         playerCount: this.scene.settings.data?.playerCount,
         yourRole: this.scene.settings.data?.yourRole,
       });
-    });
+    };
+    const goBack = () => this.scene.start('TechHubScene');
+
+    const prevBtn = addButton(80, 400, 100, 34, '← Prev', BLUE, goPrev);
+    const nextBtn = addButton(620, 400, 100, 34, 'Next →', BLUE, goNext);
+
+    // goes where Next is on the last page
+    const beginBtn = addButton(560, 400, 160, 34, '▶ Begin Mission!', ORANGE, beginMission);
     beginBtn.text.setFontSize(13).setFontStyle('bold');
 
-    addButton(10, 450, 100, 32, '← Back', BLUE, () => {
-      this.scene.start('TechHubScene');
-    });
+    const backBtn = addButton(10, 450, 100, 32, '← Back', BLUE, goBack);
+
+    // keyboard: arrows to change page, enter/space to continue, esc to go back
+    const onKey = (event) => {
+      if (event.repeat) return;
+      if (event.key === 'ArrowLeft') {
+        prevBtn.flash();
+        goPrev();
+      } else if (event.key === 'ArrowRight') {
+        nextBtn.flash();
+        goNext();
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        if (this.pageIndex === pages.length - 1) {
+          beginBtn.flash();
+          this.time.delayedCall(200, beginMission);
+        } else {
+          nextBtn.flash();
+          goNext();
+        }
+      } else if (event.key === 'Escape') {
+        backBtn.flash();
+        this.time.delayedCall(200, goBack);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    this.events.once('shutdown', () => window.removeEventListener('keydown', onKey));
 
     const updatePage = (index) => {
       this.pageIndex = index;
