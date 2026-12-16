@@ -152,6 +152,13 @@ export default class NameScene extends Phaser.Scene {
       this._drawContBtn(0xf5a623);
     });
     const continueOn = () => {
+      // after Ada's reply: first press shows all her text, the next one moves on
+      if (this.hasShownResponse) {
+        if (this.isTyping) this.typing.finish();
+        else this.scene.start('CustomizeScene');
+        return;
+      }
+
       if (this.playerName === '') {
         const warn = this.add.text(400, 358, 'Please enter your name first!', {
           fontSize: '12px',
@@ -162,25 +169,22 @@ export default class NameScene extends Phaser.Scene {
         return;
       }
 
-      if (this.hasShownResponse) return;
       this.hasShownResponse = true;
 
-      // Hide name input area and continue button
+      // hide the name box, the button stays so the player can move on when ready
       this.inputLabel.setAlpha(0);
       this.inputBoxGfx.setAlpha(0);
       this.nameDisplay.setAlpha(0);
-      this.inputZone.setAlpha(0);
-      this.contBtnBg.setAlpha(0);
-      this.contBtnText.setAlpha(0);
-      this.contBtnZone.setAlpha(0);
+      this.inputZone.disableInteractive();
+      this.contBtnText.setText('Next →');
 
-      // Ada's response, then move on once she's finished talking
       window.playerData = { name: this.playerName, avatar: 'avatar1' };
+      this.isTyping = true;
       this.typeLine(
         'Awesome ' + this.playerName + '! Now let\'s set up your ' +
         'Codebuilder character — make it your own! ' +
         'Choose your look and let\'s get started!',
-        () => this.time.delayedCall(2000, () => this.scene.start('CustomizeScene'))
+        () => { this.isTyping = false; }
       );
     };
     this.contBtnZone.on('pointerdown', continueOn);
@@ -190,7 +194,7 @@ export default class NameScene extends Phaser.Scene {
       if (this.playerName === '') askName();
       else continueOn();
     };
-    onKeys(this, { Enter: enter });
+    onKeys(this, { Enter: enter, Space: enter });
 
     // -------------------------------------------------------------------------
     // Initial dialog
