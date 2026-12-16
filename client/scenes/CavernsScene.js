@@ -352,6 +352,7 @@ export default class CavernsScene extends Phaser.Scene {
   startLevel(level) {
     this.currentLevel = level
     this.gameActive = true
+    this.playerAlive = true
     this.isPuzzleOpen = false
     this.isFiring = false
     this.shotsLeft = 0
