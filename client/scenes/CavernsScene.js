@@ -28,6 +28,7 @@ export default class CavernsScene extends Phaser.Scene {
     this.playerAlive = true
     this.gameActive = false
     this.isPuzzleOpen = false
+    this.isFiring = false
     this.minionSprites = []
     this.minionData = []
     this.teachElements = []
@@ -352,6 +353,9 @@ export default class CavernsScene extends Phaser.Scene {
     this.currentLevel = level
     this.gameActive = true
     this.isPuzzleOpen = false
+    this.isFiring = false
+    this.shotsLeft = 0
+    this.ballFlying = false
     this.currentWave = 0
     this.levelText.setText(
       'Level ' + level +
@@ -429,8 +433,10 @@ export default class CavernsScene extends Phaser.Scene {
     const fireZone = this.add.rectangle(152, 283, 80, 26, 0xffffff, 0).setDepth(10)
     fireZone.setInteractive({ useHandCursor: true })
     const fire = () => {
-      if (!this.gameActive || this.isPuzzleOpen) return
-      this.showWaveQuestion(this.currentWave, this.currentWaveCount)
+      if (!this.gameActive || this.isPuzzleOpen || this.ballFlying) return
+      // after a right answer each press shoots one ball, otherwise it asks the question
+      if (this.shotsLeft > 0) this.shootCannonball()
+      else if (!this.isFiring) this.showWaveQuestion(this.currentWave, this.currentWaveCount)
     }
     fireZone.on('pointerdown', fire)
     this.enterAction = fire
@@ -449,6 +455,9 @@ export default class CavernsScene extends Phaser.Scene {
       this.completeLevel()
       return
     }
+    this.isFiring = false
+    this.shotsLeft = 0
+    this.cannonFireHint?.setText('or press Space')
     this.currentWave++
     const count = this.config.minions + this.currentWave - 1
     this.currentWaveCount = count
@@ -665,22 +674,22 @@ export default class CavernsScene extends Phaser.Scene {
       bh.on('pointerout', () => drawBtn(false))
 
       const pick = () => {
+        if (this.isFiring) return
         if (this.journey[this.currentLevel]) this.journey[this.currentLevel].attempts++
         if (opt === q.ans) {
           this.isPuzzleOpen = false
+          this.isFiring = true
           this.score += 100 * L
           this.scoreText.setText('Score: ' + this.score)
           this.fbTxt.setColor('#00ff88')
           this.fbTxt.setText('Correct! ' + q.hint)
           this.time.delayedCall(800, () => {
+            if (!this.gameActive) return
             this.puzzleElements?.forEach(e => e?.destroy())
             this.puzzleElements = []
-            this.fireCannonballs(
-              this.minionData.filter(m => m.alive).length,
-              () => {
-                this.time.delayedCall(500, () => this.startNextWave())
-              }
-            )
+            // one shot per minion, the player presses FIRE for each one
+            this.shotsLeft = this.minionData.filter(m => m.alive).length
+            this.cannonFireHint?.setText(this.shotsLeft + ' shots left')
           })
         } else {
           this.fbTxt.setColor('#e94560')
@@ -716,42 +725,52 @@ export default class CavernsScene extends Phaser.Scene {
     ])
   }
 
-  fireCannonballs(count, onComplete) {
-    this.cleanupMinions()
-    const alive = this.minionData.filter(m => m.alive)
-    if (!alive.length) { onComplete(); return }
+  shootCannonball() {
+    const t = this.minionData.find(m => m.alive)
+    if (!t) return
+    this.shotsLeft--
+    this.ballFlying = true
 
-    let idx = 0
-    const next = () => {
-      if (idx >= alive.length) { onComplete(); return }
-      const t = alive[idx]
-      const ball = this.add.circle(200, 250, 9, 0xf5a623).setDepth(12)
-      const glow = this.add.circle(200, 250, 14, 0xf5a623, 0.3).setDepth(11)
-      this.tweens.add({
-        targets: [ball, glow],
-        x: t.x, y: t.y, duration: 350, ease: 'Power2',
-        onComplete: () => {
-          ball.destroy(); glow.destroy()
-          const exp = this.add.circle(t.x, t.y, 20, 0xe94560, 0.7).setDepth(13)
-          this.tweens.add({
-            targets: exp, scaleX: 2, scaleY: 2,
-            alpha: 0, duration: 300,
-            onComplete: () => exp.destroy()
-          })
-          this.tweens.add({
-            targets: t.sprite,
-            scaleX: 0, scaleY: 0, alpha: 0, duration: 200,
-            onComplete: () => {
-              t.sprite.destroy()
-              t.alive = false
-              idx++
-              this.time.delayedCall(150, next)
-            }
+    const ball = this.add.circle(200, 250, 9, 0xf5a623).setDepth(12)
+    const glow = this.add.circle(200, 250, 14, 0xf5a623, 0.3).setDepth(11)
+
+    // the ball follows the minion, since minions keep moving
+    this.tweens.addCounter({
+      from: 0, to: 1, duration: 350, ease: 'Power2',
+      onUpdate: (tween) => {
+        const v = tween.getValue()
+        const x = 200 + (t.x - 200) * v
+        const y = 250 + (t.y - 250) * v
+        ball.setPosition(x, y)
+        glow.setPosition(x, y)
+      },
+      onComplete: () => {
+        ball.destroy(); glow.destroy()
+        this.ballFlying = false
+        if (!this.gameActive) return
+
+        t.alive = false
+        const exp = this.add.circle(t.x, t.y, 20, 0xe94560, 0.7).setDepth(13)
+        this.tweens.add({
+          targets: exp, scaleX: 2, scaleY: 2,
+          alpha: 0, duration: 300,
+          onComplete: () => exp.destroy()
+        })
+        this.tweens.add({
+          targets: t.sprite,
+          scaleX: 0, scaleY: 0, alpha: 0, duration: 200,
+          onComplete: () => t.sprite.destroy()
+        })
+
+        if (this.shotsLeft > 0) {
+          this.cannonFireHint.setText(this.shotsLeft + (this.shotsLeft === 1 ? ' shot left' : ' shots left'))
+        } else {
+          this.time.delayedCall(500, () => {
+            if (this.gameActive) this.startNextWave()
           })
         }
-      })
-    }
-    next()
+      }
+    })
   }
 
   completeLevel() {
