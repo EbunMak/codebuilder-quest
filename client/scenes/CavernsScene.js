@@ -532,9 +532,25 @@ export default class CavernsScene extends Phaser.Scene {
       this.cleanupLevel()
       this.time.delayedCall(300, () => this.showGameOver())
     } else {
+      const hitX = this.playerPos.x
+      const hitY = this.playerPos.y
       this.playerPos = { x: 65, y: 250 }
       this.playerSprite?.setPosition(65, 250)
       this.playerLabel?.setPosition(65, 274)
+
+      // knock close minions back to the right, so one touch only takes one life
+      const close = this.minionData.filter(m => {
+        if (!m.alive) return false
+        const nearHit = Phaser.Math.Distance.Between(m.x, m.y, hitX, hitY) < 100
+        const nearStart = Phaser.Math.Distance.Between(m.x, m.y, 65, 250) < 100
+        return nearHit || nearStart
+      })
+      // spread them out top to bottom so they don't stack on top of each other
+      close.forEach((m, i) => {
+        m.x = 760
+        m.y = close.length === 1 ? 250 : 110 + i * (290 / (close.length - 1))
+        m.sprite.setPosition(m.x, m.y)
+      })
     }
   }
 
