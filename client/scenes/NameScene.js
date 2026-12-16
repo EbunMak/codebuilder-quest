@@ -1,4 +1,5 @@
 import { onKeys } from '../utils/keys.js';
+import { typeText } from '../utils/typeText.js';
 
 export default class NameScene extends Phaser.Scene {
   constructor() {
@@ -173,17 +174,14 @@ export default class NameScene extends Phaser.Scene {
       this.contBtnText.setAlpha(0);
       this.contBtnZone.setAlpha(0);
 
-      // Ada's response
+      // Ada's response, then move on once she's finished talking
+      window.playerData = { name: this.playerName, avatar: 'avatar1' };
       this.typeLine(
         'Awesome ' + this.playerName + '! Now let\'s set up your ' +
         'Codebuilder character — make it your own! ' +
-        'Choose your look and let\'s get started!'
+        'Choose your look and let\'s get started!',
+        () => this.time.delayedCall(2000, () => this.scene.start('CustomizeScene'))
       );
-
-      this.time.delayedCall(3000, () => {
-        window.playerData = { name: this.playerName, avatar: 'avatar1' };
-        this.scene.start('CustomizeScene');
-      });
     };
     this.contBtnZone.on('pointerdown', continueOn);
 
@@ -213,24 +211,8 @@ export default class NameScene extends Phaser.Scene {
     this.contBtnBg.fillRoundedRect(400 - 100, 385 - 22, 200, 44, 8);
   }
 
-  typeLine(fullText) {
-    this.isTyping = true;
-    this.dialogText.setText('');
-    let i = 0;
-    if (this.typeTimer) {
-      this.typeTimer.remove();
-      this.typeTimer = null;
-    }
-    this.typeTimer = this.time.addEvent({
-      delay: 25,
-      repeat: fullText.length - 1,
-      callback: () => {
-        this.dialogText.text += fullText[i];
-        i++;
-        if (i >= fullText.length) {
-          this.isTyping = false;
-        }
-      },
-    });
+  typeLine(fullText, onDone) {
+    this.typing?.stop();
+    this.typing = typeText(this, this.dialogText, fullText, onDone);
   }
 }

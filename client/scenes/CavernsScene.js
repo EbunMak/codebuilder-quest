@@ -1,4 +1,5 @@
 import { onKeys } from '../utils/keys.js'
+import { typeText } from '../utils/typeText.js'
 
 export default class CavernsScene extends Phaser.Scene {
   constructor() { super('CavernsScene') }
@@ -243,7 +244,8 @@ export default class CavernsScene extends Phaser.Scene {
       wordWrap: { width: 545 }, lineSpacing: 3
     }).setDepth(17)
     this.teachElements.push(this.adaDialogText)
-    this.typeText(L.ada)
+    this.typing?.stop()
+    this.typing = typeText(this, this.adaDialogText, L.ada)
 
     const synBg = this.add.graphics().setDepth(16)
     synBg.fillStyle(0x050a0f, 1)
@@ -332,22 +334,8 @@ export default class CavernsScene extends Phaser.Scene {
     this.teachElements.push(skip)
   }
 
-  typeText(text) {
-    if (this.typeTimer) this.typeTimer.remove()
-    this.adaDialogText?.setText('')
-    let i = 0
-    this.typeTimer = this.time.addEvent({
-      delay: 18,
-      repeat: text.length - 1,
-      callback: () => {
-        if (this.adaDialogText)
-          this.adaDialogText.text += text[i++]
-      }
-    })
-  }
-
   clearTeaching() {
-    if (this.typeTimer) this.typeTimer.remove()
+    this.typing?.stop()
     this.teachElements?.forEach(e => e?.destroy())
     this.teachElements = []
   }

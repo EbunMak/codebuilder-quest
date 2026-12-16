@@ -1,4 +1,5 @@
 import { onKeys } from '../utils/keys.js';
+import { typeText } from '../utils/typeText.js';
 
 export default class StoryScene extends Phaser.Scene {
   constructor() {
@@ -16,7 +17,7 @@ export default class StoryScene extends Phaser.Scene {
   create() {
     this.currentPage = 0;
     this.isTyping = false;
-    this.typeTimer = null;
+    this.typing = null;
 
     // Nearest-neighbour filtering on landmark textures to prevent blurring
     this.textures.get('landmark_stack').setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -118,7 +119,8 @@ export default class StoryScene extends Phaser.Scene {
       fontSize: '13px',
       color: '#ffffff',
       fontFamily: 'Courier New',
-      wordWrap: { width: 548, useAdvancedWrap: true },
+      // narrow enough that lines stop before the page dots
+      wordWrap: { width: 520, useAdvancedWrap: true },
       lineSpacing: 8,
       resolution: 2,
     });
@@ -153,10 +155,9 @@ export default class StoryScene extends Phaser.Scene {
       this._drawNextBtn(0xf5a623);
     });
     const next = () => {
+      // first press shows the rest of the text, the next press moves on
       if (this.isTyping) {
-        if (this.typeTimer) this.typeTimer.remove();
-        this.dialogText.setText(this.pages[this.currentPage].text);
-        this.isTyping = false;
+        this.typing.finish();
         return;
       }
       if (this.currentPage === 0) {
@@ -199,23 +200,10 @@ export default class StoryScene extends Phaser.Scene {
   // typeLine — typewriter effect
   // ---------------------------------------------------------------------------
   typeLine(fullText) {
+    this.typing?.stop();
     this.isTyping = true;
-    this.dialogText.setText('');
-    let i = 0;
-    if (this.typeTimer) {
-      this.typeTimer.remove();
-      this.typeTimer = null;
-    }
-    this.typeTimer = this.time.addEvent({
-      delay: 25,
-      repeat: fullText.length - 1,
-      callback: () => {
-        this.dialogText.text += fullText[i];
-        i++;
-        if (i >= fullText.length) {
-          this.isTyping = false;
-        }
-      },
+    this.typing = typeText(this, this.dialogText, fullText, () => {
+      this.isTyping = false;
     });
   }
 
