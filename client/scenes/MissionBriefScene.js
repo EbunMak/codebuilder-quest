@@ -1,4 +1,5 @@
 import { onKeys } from '../utils/keys.js';
+import { typeText } from '../utils/typeText.js';
 
 export default class MissionBriefScene extends Phaser.Scene {
   constructor() {
@@ -66,14 +67,17 @@ export default class MissionBriefScene extends Phaser.Scene {
     cardBg.lineStyle(1, 0x4a90d9, 0.3);
     cardBg.strokeRoundedRect(80, 90, 640, 270, 12);
 
-    this.pageText = this.add.text(400, 225, pages[0], {
+    // fixed width so each line stays centred in place while it types
+    this.pageText = this.add.text(400, 225, '', {
       fontSize: '13px',
       color: '#e0e0e0',
       fontFamily: 'Courier New',
       align: 'center',
+      fixedWidth: 580,
       wordWrap: { width: 580 },
       lineSpacing: 6,
-    }).setOrigin(0.5);
+    }).setOrigin(0.5, 0);
+    this.isTyping = false;
 
     // -------------------------------------------------------------------------
     // Page dots
@@ -144,8 +148,10 @@ export default class MissionBriefScene extends Phaser.Scene {
     const goPrev = () => {
       if (this.pageIndex > 0) updatePage(this.pageIndex - 1);
     };
+    // first press shows the rest of the text, the next press moves on
     const goNext = () => {
-      if (this.pageIndex < pages.length - 1) updatePage(this.pageIndex + 1);
+      if (this.isTyping) this.typing.finish();
+      else if (this.pageIndex < pages.length - 1) updatePage(this.pageIndex + 1);
     };
     const beginMission = () => {
       this.scene.start('CavernsScene', {
@@ -168,7 +174,9 @@ export default class MissionBriefScene extends Phaser.Scene {
 
     // keyboard: arrows to change page, enter/space to continue, esc to go back
     const goForward = () => {
-      if (this.pageIndex === pages.length - 1) {
+      if (this.isTyping) {
+        this.typing.finish();
+      } else if (this.pageIndex === pages.length - 1) {
         beginBtn.flash();
         this.time.delayedCall(200, beginMission);
       } else {
@@ -186,7 +194,15 @@ export default class MissionBriefScene extends Phaser.Scene {
 
     const updatePage = (index) => {
       this.pageIndex = index;
+
+      // measure the full page first so the text block stays centred in the card
+      this.typing?.stop();
       this.pageText.setText(pages[index]);
+      this.pageText.y = 225 - this.pageText.height / 2;
+      this.isTyping = true;
+      this.typing = typeText(this, this.pageText, pages[index], () => {
+        this.isTyping = false;
+      });
 
       this.dots.forEach((d, i) => {
         d.clear();
