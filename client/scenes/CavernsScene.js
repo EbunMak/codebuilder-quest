@@ -84,11 +84,14 @@ export default class CavernsScene extends Phaser.Scene {
       fontFamily: 'Courier New'
     }).setOrigin(0.5).setDepth(31)
 
-    this.livesText = this.add.text(650, 20, 'Lives: 3', {
-      fontSize: '12px',
-      color: '#e94560',
-      fontFamily: 'Courier New'
-    }).setOrigin(0.5).setDepth(31)
+    // one heart per life, lost ones turn grey
+    this.hearts = [0, 1, 2].map(i =>
+      this.add.text(628 + i * 22, 20, '♥', {
+        fontSize: '20px',
+        color: '#e94560',
+        fontFamily: 'Arial'
+      }).setOrigin(0.5).setDepth(31)
+    )
 
     const exit = this.add.text(760, 20, '← Exit', {
       fontSize: '11px',
@@ -515,10 +518,26 @@ export default class CavernsScene extends Phaser.Scene {
     })
   }
 
+  updateHearts() {
+    this.hearts.forEach((h, i) => h.setColor(i < this.lives ? '#e94560' : '#3a3a4a'))
+  }
+
   playerHit() {
     if (!this.playerAlive) return
     this.lives--
-    this.livesText.setText('Lives: ' + this.lives)
+    this.updateHearts()
+    this.tweens.add({ targets: this.hearts[this.lives], scale: 1.8, duration: 150, yoyo: true })
+
+    // "-1 ♥" floats up from the player so it's clear a life was lost
+    const minus = this.add.text(this.playerPos.x, this.playerPos.y - 40, '-1 ♥', {
+      fontSize: '16px', color: '#e94560',
+      fontFamily: 'Courier New', fontStyle: 'bold',
+      stroke: '#000000', strokeThickness: 4
+    }).setOrigin(0.5).setDepth(20)
+    this.tweens.add({
+      targets: minus, y: minus.y - 30, alpha: 0, duration: 900,
+      onComplete: () => minus.destroy()
+    })
     if (this.journey[this.currentLevel]) this.journey[this.currentLevel].livesLost++
     this.cameras.main.shake(250, 0.012)
     this.tweens.add({
@@ -915,7 +934,7 @@ export default class CavernsScene extends Phaser.Scene {
     goEls.push(rh)
     const tryAgain = () => {
       this.lives = 3; this.score = 0
-      this.livesText.setText('Lives: 3')
+      this.updateHearts()
       this.scoreText.setText('Score: 0')
       goEls.forEach(e => e?.destroy())
       this.teachElements?.forEach(e => e?.destroy())
