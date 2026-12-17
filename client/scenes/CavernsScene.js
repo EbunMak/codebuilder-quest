@@ -35,6 +35,8 @@ export default class CavernsScene extends Phaser.Scene {
     this.teachElements = []
     this.puzzleElements = []
     this.journey = {}
+    this.resetStats()
+    this.statsToggle = null
     this.answerChoices = []
     this.enterAction = null // what Enter/Space does on the current screen
 
@@ -62,6 +64,8 @@ export default class CavernsScene extends Phaser.Scene {
       Enter: enter,
       Space: enter,
       Escape: this.exitCaverns,
+      d: () => this.statsToggle?.(),
+      D: () => this.statsToggle?.(),
     })
   }
 
@@ -701,6 +705,7 @@ export default class CavernsScene extends Phaser.Scene {
         if (this.isFiring) return
         if (this.journey[this.currentLevel]) this.journey[this.currentLevel].attempts++
         if (opt === q.ans) {
+          this.stats.right++
           this.isPuzzleOpen = false
           this.isFiring = true
           this.score += 100 * L
@@ -716,6 +721,7 @@ export default class CavernsScene extends Phaser.Scene {
             this.cannonFireHint?.setText(this.shotsLeft + ' shots left')
           })
         } else {
+          this.stats.wrong++
           this.fbTxt.setColor('#e94560')
           this.fbTxt.setText('Not quite! Count the repetitions.')
           this.tweens.add({
@@ -774,6 +780,7 @@ export default class CavernsScene extends Phaser.Scene {
         if (!this.gameActive) return
 
         t.alive = false
+        this.stats.defeated++
         const exp = this.add.circle(t.x, t.y, 20, 0xe94560, 0.7).setDepth(13)
         this.tweens.add({
           targets: exp, scaleX: 2, scaleY: 2,
@@ -805,6 +812,8 @@ export default class CavernsScene extends Phaser.Scene {
     if (lvl) {
       const extraAttempts = Math.max(0, lvl.attempts - this.totalWaves)
       lvl.mastery = Math.max(0, 100 - extraAttempts * 20 - lvl.livesLost * 15)
+      // 3 stars for no wrong answers, 2 for a couple, 1 just for finishing
+      lvl.stars = extraAttempts === 0 ? 3 : extraAttempts <= 2 ? 2 : 1
       lvl.completed = true
     }
 
@@ -889,23 +898,29 @@ export default class CavernsScene extends Phaser.Scene {
     ov.fillRect(0, 0, 800, 500)
     goEls.push(ov)
 
-    goEls.push(this.add.text(400, 160, 'GLITCHED!', {
+    goEls.push(this.add.text(400, 95, 'GLITCHED!', {
       fontSize: '36px', color: '#e94560',
       fontFamily: 'Courier New', fontStyle: 'bold'
     }).setOrigin(0.5).setDepth(101))
 
-    goEls.push(this.add.text(400, 220,
-      'The Malware Minions got you!\n' +
-      'Tip: Count the loop repetitions\n' +
-      'carefully before answering!', {
+    goEls.push(this.add.text(400, 150,
+      'The minions got you this time,\n' +
+      'but you were so close!\n' +
+      'Tip: count the loop repetitions first.', {
       fontSize: '13px', color: '#aaaaaa',
       fontFamily: 'Courier New', align: 'center', lineSpacing: 5
     }).setOrigin(0.5).setDepth(101))
 
-    goEls.push(this.add.text(400, 305, 'Score: ' + this.score + ' pts', {
-      fontSize: '14px', color: '#f5a623',
-      fontFamily: 'Courier New'
-    }).setOrigin(0.5).setDepth(101))
+    const s = this.missionStats()
+    this.showStatsWithToggle(200, 101, goEls, [
+      ['Level ' + this.currentLevel, 'reached'],
+      [this.stats.defeated, 'minions zapped'],
+      [this.score, 'score'],
+    ], [
+      [s.accuracy, s.rightOf],
+      [this.stats.wrong, 'wrong answers'],
+      [s.time, 'time'],
+    ], 400, 290)
 
     const rb = this.add.graphics().setDepth(101)
     rb.fillStyle(0xe94560, 1)
@@ -922,6 +937,8 @@ export default class CavernsScene extends Phaser.Scene {
     goEls.push(rh)
     const tryAgain = () => {
       this.lives = 3; this.score = 0
+      this.resetStats()
+      this.statsToggle = null
       this.updateHearts()
       this.scoreText.setText('Score: 0')
       goEls.forEach(e => e?.destroy())
@@ -955,29 +972,58 @@ export default class CavernsScene extends Phaser.Scene {
     ov.fillStyle(0x000000, 0.9)
     ov.fillRect(0, 0, 800, 500)
 
-    this.add.text(400, 95, 'CODE CAVERNS CLEARED!', {
+    this.add.text(400, 65, 'CODE CAVERNS CLEARED!', {
       fontSize: '24px', color: '#f5a623',
       fontFamily: 'Courier New', fontStyle: 'bold'
     }).setOrigin(0.5).setDepth(26)
 
-    this.add.text(400, 142,
+    this.add.text(400, 100,
       'You defeated ALL Malware Minions!\n' +
       'King Glitchy is retreating!', {
       fontSize: '13px', color: '#ffffff',
       fontFamily: 'Courier New', align: 'center'
     }).setOrigin(0.5).setDepth(26)
 
-    this.add.text(400, 195, 'Final Score: ' + this.score + ' pts', {
-      fontSize: '20px', color: '#f5a623',
-      fontFamily: 'Courier New', fontStyle: 'bold'
+    const s = this.missionStats()
+    this.showStatsWithToggle(128, 26, null, [
+      [this.score, 'score'],
+      [this.stats.right, 'right answers'],
+      [this.stats.defeated, 'minions zapped'],
+    ], [
+      [s.accuracy, s.rightOf],
+      [3 - this.lives, 'lives lost'],
+      [s.time, 'time'],
+    ], 110, 409)
+
+    // stars for each level, everyone gets at least one for finishing
+    let totalStars = 0
+    ;[1, 2, 3].forEach((level, i) => {
+      const stars = this.journey[level]?.stars || 1
+      totalStars += stars
+      const x = 260 + i * 140
+      this.add.text(x, 210, 'Level ' + level, {
+        fontSize: '10px', color: '#aaaaaa', fontFamily: 'Courier New'
+      }).setOrigin(0.5).setDepth(26)
+      for (let n = 0; n < 3; n++) {
+        this.add.text(x + (n - 1) * 24, 232, '★', {
+          fontSize: '22px', color: n < stars ? '#f5a623' : '#3a3a4a', fontFamily: 'Arial'
+        }).setOrigin(0.5).setDepth(26)
+      }
+    })
+
+    const cheer = totalStars >= 8 ? "You're a loop pro! Amazing work!"
+      : totalStars >= 5 ? "Great job! You're getting the hang of loops!"
+      : "You did it! Every coder makes mistakes, that's how we learn!"
+    this.add.text(400, 265, 'Ada: ' + cheer, {
+      fontSize: '12px', color: '#ffffff', fontFamily: 'Courier New'
     }).setOrigin(0.5).setDepth(26)
 
-    this.add.text(400, 242, 'For Loop Master Unlocked!', {
+    this.add.text(400, 290, 'For Loop Master Unlocked!', {
       fontSize: '14px', color: '#00ff88',
       fontFamily: 'Courier New'
     }).setOrigin(0.5).setDepth(26)
 
-    this.add.text(400, 280,
+    this.add.text(400, 333,
       'range(n)              repeats n times\n' +
       'range(start, stop)    start to stop-1\n' +
       'range(start,stop,step) jumps by step', {
@@ -999,6 +1045,72 @@ export default class CavernsScene extends Phaser.Scene {
     }
     wh.on('pointerdown', backToHub)
     this.enterAction = backToHub
+  }
+
+  resetStats() {
+    this.stats = { right: 0, wrong: 0, defeated: 0, start: Date.now() }
+  }
+
+  missionStats() {
+    const { right, wrong, start } = this.stats
+    const answers = right + wrong
+    const secs = Math.round((Date.now() - start) / 1000)
+    return {
+      accuracy: answers ? Math.round(right / answers * 100) + '%' : '-',
+      rightOf: right + ' of ' + answers + ' right',
+      time: Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0')
+    }
+  }
+
+  // a row of boxes with big numbers, for the end of mission screens
+  showStats(y, depth, els, tiles) {
+    const w = 120, gap = 12
+    const left = 400 - (tiles.length * w + (tiles.length - 1) * gap) / 2
+    const made = []
+    tiles.forEach(([value, label], i) => {
+      const x = left + i * (w + gap)
+      const box = this.add.graphics().setDepth(depth)
+      box.fillStyle(0x0f1923, 1)
+      box.fillRoundedRect(x, y, w, 62, 8)
+      box.lineStyle(1, 0x4a90d9, 0.6)
+      box.strokeRoundedRect(x, y, w, 62, 8)
+      const num = this.add.text(x + w / 2, y + 24, String(value), {
+        fontSize: '20px', color: '#f5a623',
+        fontFamily: 'Courier New', fontStyle: 'bold'
+      }).setOrigin(0.5).setDepth(depth + 1)
+      const lbl = this.add.text(x + w / 2, y + 48, label, {
+        fontSize: '10px', color: '#aaaaaa',
+        fontFamily: 'Courier New'
+      }).setOrigin(0.5).setDepth(depth + 1)
+      els?.push(box, num, lbl)
+      made.push(box, num, lbl)
+    })
+    return made
+  }
+
+  // kid stats show first, a small button (or D) swaps in the detailed ones
+  showStatsWithToggle(y, depth, els, kidTiles, grownUpTiles, btnX, btnY) {
+    const kid = this.showStats(y, depth, els, kidTiles)
+    const grownUp = this.showStats(y, depth, els, grownUpTiles)
+    grownUp.forEach(e => e.setVisible(false))
+
+    const label = 'Detailed stats (D) ›'
+    const btn = this.add.text(btnX, btnY, label, {
+      fontSize: '11px', color: '#888888', fontFamily: 'Courier New'
+    }).setOrigin(0.5).setDepth(depth + 1).setInteractive({ useHandCursor: true })
+    els?.push(btn)
+
+    let showGrownUp = false
+    const toggle = () => {
+      showGrownUp = !showGrownUp
+      kid.forEach(e => e.setVisible(!showGrownUp))
+      grownUp.forEach(e => e.setVisible(showGrownUp))
+      btn.setText(showGrownUp ? '‹ Back to my stats' : label)
+    }
+    btn.on('pointerover', () => btn.setColor('#ffffff'))
+    btn.on('pointerout', () => btn.setColor('#888888'))
+    btn.on('pointerdown', toggle)
+    this.statsToggle = toggle
   }
 
   cleanupMinions() {
