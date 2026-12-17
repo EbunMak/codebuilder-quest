@@ -898,12 +898,12 @@ export default class CavernsScene extends Phaser.Scene {
     ov.fillRect(0, 0, 800, 500)
     goEls.push(ov)
 
-    goEls.push(this.add.text(400, 95, 'GLITCHED!', {
+    goEls.push(this.add.text(400, 75, 'GLITCHED!', {
       fontSize: '36px', color: '#e94560',
       fontFamily: 'Courier New', fontStyle: 'bold'
     }).setOrigin(0.5).setDepth(101))
 
-    goEls.push(this.add.text(400, 150,
+    goEls.push(this.add.text(400, 128,
       'The minions got you this time,\n' +
       'but you were so close!\n' +
       'Tip: count the loop repetitions first.', {
@@ -912,7 +912,7 @@ export default class CavernsScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(101))
 
     const s = this.missionStats()
-    this.showStatsWithToggle(200, 101, goEls, [
+    this.showStatsWithToggle(165, 101, goEls, [
       ['Level ' + this.currentLevel, 'reached'],
       [this.stats.defeated, 'minions zapped'],
       [this.score, 'score'],
@@ -920,7 +920,9 @@ export default class CavernsScene extends Phaser.Scene {
       [s.accuracy, s.rightOf],
       [this.stats.wrong, 'wrong answers'],
       [s.time, 'time'],
-    ], 400, 290)
+    ], 400, 318)
+
+    this.showLevelStars(248, 101, goEls)
 
     const rb = this.add.graphics().setDepth(101)
     rb.fillStyle(0xe94560, 1)
@@ -995,21 +997,7 @@ export default class CavernsScene extends Phaser.Scene {
       [s.time, 'time'],
     ], 110, 409)
 
-    // stars for each level, everyone gets at least one for finishing
-    let totalStars = 0
-    ;[1, 2, 3].forEach((level, i) => {
-      const stars = this.journey[level]?.stars || 1
-      totalStars += stars
-      const x = 260 + i * 140
-      this.add.text(x, 210, 'Level ' + level, {
-        fontSize: '10px', color: '#aaaaaa', fontFamily: 'Courier New'
-      }).setOrigin(0.5).setDepth(26)
-      for (let n = 0; n < 3; n++) {
-        this.add.text(x + (n - 1) * 24, 232, '★', {
-          fontSize: '22px', color: n < stars ? '#f5a623' : '#3a3a4a', fontFamily: 'Arial'
-        }).setOrigin(0.5).setDepth(26)
-      }
-    })
+    const totalStars = this.showLevelStars(210, 26)
 
     const cheer = totalStars >= 8 ? "You're a loop pro! Amazing work!"
       : totalStars >= 5 ? "Great job! You're getting the hang of loops!"
@@ -1086,6 +1074,35 @@ export default class CavernsScene extends Phaser.Scene {
       made.push(box, num, lbl)
     })
     return made
+  }
+
+  // stars for each level reached, at least one for finishing a level.
+  // the level she was on when glitched says "keep going!" instead
+  showLevelStars(y, depth, els = []) {
+    const levels = [1, 2, 3].filter(l => l <= this.currentLevel)
+    const left = 400 - (levels.length - 1) * 70
+    let total = 0
+    levels.forEach((level, i) => {
+      const x = left + i * 140
+      const lvl = this.journey[level]
+      els.push(this.add.text(x, y, 'Level ' + level, {
+        fontSize: '10px', color: '#aaaaaa', fontFamily: 'Courier New'
+      }).setOrigin(0.5).setDepth(depth))
+
+      if (!lvl?.completed) {
+        els.push(this.add.text(x, y + 22, 'keep going!', {
+          fontSize: '12px', color: '#00ff88', fontFamily: 'Courier New'
+        }).setOrigin(0.5).setDepth(depth))
+        return
+      }
+      total += lvl.stars
+      for (let n = 0; n < 3; n++) {
+        els.push(this.add.text(x + (n - 1) * 24, y + 22, '★', {
+          fontSize: '22px', color: n < lvl.stars ? '#f5a623' : '#3a3a4a', fontFamily: 'Arial'
+        }).setOrigin(0.5).setDepth(depth))
+      }
+    })
+    return total
   }
 
   // kid stats show first, a small button (or D) swaps in the detailed ones
