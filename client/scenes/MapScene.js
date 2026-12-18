@@ -133,6 +133,33 @@ egyptEntrance.on('pointerdown', () => {
   this.scene.start('EgyptScene');
 });
 
+const cloudEntrance = this.add.text(
+  480, 418,
+  'Cloudstep Islands →',
+  {
+    fontFamily: 'Courier New',
+    fontSize: '12px',
+    fontStyle: 'bold',
+    color: '#d8fff5',
+    backgroundColor: '#263b49',
+    padding: { x: 16, y: 10 },
+  }
+)
+  .setOrigin(0.5)
+  .setInteractive({ useHandCursor: true });
+
+cloudEntrance.on('pointerover', () => {
+  cloudEntrance.setBackgroundColor('#3a5363');
+});
+
+cloudEntrance.on('pointerout', () => {
+  cloudEntrance.setBackgroundColor('#263b49');
+});
+
+cloudEntrance.on('pointerdown', () => {
+  this.scene.start('CloudstepScene');
+});
+
     // -------------------------------------------------------------------------
     // 6. Ada hint bubble bottom left
     // -------------------------------------------------------------------------
