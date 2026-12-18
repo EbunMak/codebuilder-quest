@@ -105,6 +105,34 @@ export default class MapScene extends Phaser.Scene {
 
     techhub.on('pointerdown', () => this.scene.start('TechHubScene'));
 
+    // Egypt adventure entrance, between the bottom controls.
+const egyptEntrance = this.add.text(
+  480, 460,
+  'Egypt Adventure →',
+  {
+    fontFamily: 'Courier New',
+    fontSize: '12px',
+    fontStyle: 'bold',
+    color: '#ffe29a',
+    backgroundColor: '#263b49',
+    padding: { x: 16, y: 10 },
+  }
+)
+  .setOrigin(0.5)
+  .setInteractive({ useHandCursor: true });
+
+egyptEntrance.on('pointerover', () => {
+  egyptEntrance.setBackgroundColor('#3a5363');
+});
+
+egyptEntrance.on('pointerout', () => {
+  egyptEntrance.setBackgroundColor('#263b49');
+});
+
+egyptEntrance.on('pointerdown', () => {
+  this.scene.start('EgyptScene');
+});
+
     // -------------------------------------------------------------------------
     // 6. Ada hint bubble bottom left
     // -------------------------------------------------------------------------
