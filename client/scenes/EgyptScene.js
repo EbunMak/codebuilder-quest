@@ -4,204 +4,201 @@ export default class EgyptScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image(
-      'egypt_oasis',
-      'assets/world/egypt-oasis.png'
-    );
+    this.load.image('egypt_oasis', 'assets/world/egypt-oasis.png');
   }
 
   create() {
     this.solving = false;
     this.completed = false;
     this.completionShown = false;
-    this.attempts = 0;
     this.stones = [];
-    this.answerButtons = [];
+    this.answerObjects = [];
 
     this.add.image(400, 250, 'egypt_oasis')
       .setDisplaySize(800, 500);
 
-    // Header leaves space for the persistent music control.
-    this.add.rectangle(
-      400, 24, 800, 48, 0x162c3a, 0.95
-    );
+    // Header leaves room for the music button.
+    this.add.rectangle(400, 24, 800, 48, 0x162c3a, 0.94);
 
-    this.add.text(
-      400, 24,
-      'Egypt Adventure: The Sun Gate',
-      {
-        fontFamily: 'Courier New',
-        fontSize: '17px',
-        fontStyle: 'bold',
-        color: '#ffe29a',
-      }
-    ).setOrigin(0.5);
-
-    this.add.text(748, 24, 'Exit', {
+    this.add.text(410, 24, 'EGYPT • THE SUN GATE', {
       fontFamily: 'Courier New',
-      fontSize: '14px',
-      color: '#ffffff',
-      backgroundColor: '#294959',
-      padding: { x: 10, y: 7 },
-    })
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => {
-        this.scene.start('MapScene');
-      });
+      fontSize: '17px',
+      fontStyle: 'bold',
+      color: '#ffe29a',
+    }).setOrigin(0.5);
 
-    // Sun stones and gate.
-    this.add.rectangle(
-      400, 176, 620, 150, 0xfff4cf, 0.94
-    ).setStrokeStyle(2, 0xa76724);
-
-    this.add.text(
-      400, 122,
-      'Restore the five sun stones',
-      {
-        fontFamily: 'Courier New',
-        fontSize: '19px',
-        fontStyle: 'bold',
-        color: '#573617',
-      }
-    ).setOrigin(0.5);
-
-    for (let index = 0; index < 5; index++) {
-      const x = 170 + index * 90;
-
-      const stone = this.add.rectangle(
-        x, 180, 58, 58, 0xb29366
-      ).setStrokeStyle(3, 0x78552c);
-
-      const number = this.add.text(
-        x, 180, String(index),
-        {
-          fontFamily: 'Courier New',
-          fontSize: '23px',
-          fontStyle: 'bold',
-          color: '#ffffff',
-        }
-      ).setOrigin(0.5);
-
-      this.stones.push({ stone, number });
-    }
-
-    this.gate = this.add.rectangle(
-      650, 180, 54, 74, 0x67513c
-    ).setStrokeStyle(4, 0xbb843d);
-
-    this.gateLabel = this.add.text(
-      650, 180, 'LOCKED',
-      {
-        fontFamily: 'Courier New',
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-      }
-    ).setOrigin(0.5);
-
-    this.counter = this.add.text(
-      400, 230,
-      'Stones powered: 0 / 5',
-      {
-        fontFamily: 'Courier New',
-        fontSize: '13px',
-        color: '#573617',
-      }
-    ).setOrigin(0.5);
-
-    // Puzzle panel.
-    this.add.rectangle(
-      400, 360, 650, 190, 0x162c3a, 0.97
-    ).setStrokeStyle(2, 0xe5b45c);
-
-    this.add.text(
-      400, 290,
-      'Each repetition lights one stone. Choose the missing value.',
-      {
-        fontFamily: 'Courier New',
-        fontSize: '13px',
-        color: '#ffffff',
-        align: 'center',
-        wordWrap: { width: 600 },
-      }
-    ).setOrigin(0.5);
-
-    this.codeText = this.add.text(
-      400, 335,
-      'for i in range(???):\n    light_stone(i)',
-      {
-        fontFamily: 'Courier New',
-        fontSize: '19px',
-        color: '#ffe29a',
-        lineSpacing: 6,
-      }
-    ).setOrigin(0.5);
-
-    this.answerButtons = [4, 5, 6].map((value, index) => {
-      const button = this.add.text(
-        300 + index * 100,
-        394,
-        String(value),
-        {
-          fontFamily: 'Courier New',
-          fontSize: '21px',
-          fontStyle: 'bold',
-          color: '#162c3a',
-          backgroundColor: '#f5bd58',
-          padding: { x: 24, y: 8 },
-        }
-      )
-        .setOrigin(0.5)
-        .setInteractive({ useHandCursor: true });
-
-      button.on('pointerdown', () => {
-        this.checkAnswer(value);
-      });
-
-      return button;
+    this.makeButton(747, 24, 76, 30, 'Exit', () => {
+      this.scene.start('MapScene');
     });
 
-    this.feedback = this.add.text(
-      400, 438,
-      'No timer. Take your time!',
+    // Small objective banner.
+    this.add.rectangle(400, 150, 390, 35, 0xfff2cd, 0.94)
+      .setStrokeStyle(1, 0xb98036);
+
+    this.add.text(400, 150, 'Light five sun stones to unlock the gate', {
+      fontFamily: 'Courier New',
+      fontSize: '13px',
+      fontStyle: 'bold',
+      color: '#573617',
+    }).setOrigin(0.5);
+
+    // Stones stand directly in the environment.
+    for (let index = 0; index < 5; index++) {
+      const x = 145 + index * 95;
+      const y = 238;
+
+      this.add.ellipse(x, y + 27, 66, 17, 0x754c23, 0.22);
+
+      const glow = this.add.circle(x, y, 35, 0xffe18a, 0);
+      const stone = this.add.rectangle(x, y, 46, 56, 0xcfa261)
+        .setStrokeStyle(3, 0x8d612f);
+
+      const number = this.add.text(x, y, String(index), {
+        fontFamily: 'Courier New',
+        fontSize: '23px',
+        fontStyle: 'bold',
+        color: '#604321',
+      }).setOrigin(0.5);
+
+      this.stones.push({ glow, stone, number });
+    }
+
+    // Separate gate built from sandstone blocks.
+    this.add.ellipse(665, 270, 110, 19, 0x754c23, 0.22);
+
+    this.gateOpening = this.add.rectangle(
+      665, 230, 58, 78, 0x4c4339
+    );
+
+    this.add.rectangle(624, 230, 24, 88, 0xd9aa62)
+      .setStrokeStyle(2, 0x98622c);
+
+    this.add.rectangle(706, 230, 24, 88, 0xd9aa62)
+      .setStrokeStyle(2, 0x98622c);
+
+    this.add.rectangle(665, 181, 112, 25, 0xe8bc78)
+      .setStrokeStyle(2, 0x98622c);
+
+    this.add.circle(665, 181, 8, 0xf7d774)
+      .setStrokeStyle(2, 0xa6712e);
+
+    this.gateLabel = this.add.text(665, 230, 'LOCKED', {
+      fontFamily: 'Courier New',
+      fontSize: '11px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+    }).setOrigin(0.5);
+
+    this.counter = this.add.text(335, 287, 'SUN STONES  0 / 5', {
+      fontFamily: 'Courier New',
+      fontSize: '13px',
+      fontStyle: 'bold',
+      color: '#573617',
+      backgroundColor: '#fff2cd',
+      padding: { x: 10, y: 5 },
+    }).setOrigin(0.5);
+
+    // Compact panel keeps most of the scenery visible.
+    this.add.rectangle(400, 395, 710, 154, 0x162c3a, 0.96)
+      .setStrokeStyle(2, 0xd9aa62);
+
+    this.add.text(65, 334, 'POWER THE GATE', {
+      fontFamily: 'Courier New',
+      fontSize: '12px',
+      fontStyle: 'bold',
+      color: '#ffe29a',
+    });
+
+    this.add.text(
+      65, 355,
+      'One repetition lights one stone.\nChoose how many times to repeat.',
       {
         fontFamily: 'Courier New',
         fontSize: '12px',
         color: '#ffffff',
+        lineSpacing: 5,
+      }
+    );
+
+    this.codeText = this.add.text(
+      430, 335,
+      'for i in range(???):\n    light_stone(i)',
+      {
+        fontFamily: 'Courier New',
+        fontSize: '17px',
+        color: '#ffe29a',
+        lineSpacing: 5,
+      }
+    );
+
+    [4, 5, 6].forEach((value, index) => {
+      const objects = this.makeButton(
+        290 + index * 110,
+        416,
+        82,
+        34,
+        String(value),
+        () => this.checkAnswer(value)
+      );
+
+      this.answerObjects.push(...objects);
+    });
+
+    this.feedback = this.add.text(
+      400, 452, 'No timer. Take your time!',
+      {
+        fontFamily: 'Courier New',
+        fontSize: '11px',
+        color: '#ffffff',
         align: 'center',
-        wordWrap: { width: 600 },
+        wordWrap: { width: 660 },
       }
     ).setOrigin(0.5);
+  }
+
+  makeButton(x, y, width, height, label, callback, depth = 10) {
+    const bg = this.add.rectangle(
+      x, y, width, height, 0xf5bd58
+    ).setDepth(depth).setStrokeStyle(1, 0xb98036);
+
+    const text = this.add.text(x, y, label, {
+      fontFamily: 'Courier New',
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#162c3a',
+    }).setOrigin(0.5).setDepth(depth + 1);
+
+    const zone = this.add.zone(x, y, width, height)
+      .setDepth(depth + 2)
+      .setInteractive({ useHandCursor: true });
+
+    zone.on('pointerover', () => bg.setFillStyle(0xffdf90));
+    zone.on('pointerout', () => bg.setFillStyle(0xf5bd58));
+    zone.on('pointerdown', callback);
+
+    return [bg, text, zone];
   }
 
   checkAnswer(value) {
     if (this.solving || this.completed) return;
 
-    this.attempts++;
-
     if (value !== 5) {
-      this.feedback
-        .setColor('#ffd19b')
-        .setText(
-          value < 5
-            ? 'Four repetitions leave one stone unlit. Try again!'
-            : 'There are only five stones. Six is one repetition too many.'
-        );
-
+      this.feedback.setColor('#ffd19b').setText(
+        value < 5
+          ? 'Four repetitions leave one stone unlit. Try again!'
+          : 'Six repetitions are too many for five stones. Try again!'
+      );
       return;
     }
 
     this.solving = true;
 
-    this.answerButtons.forEach(button => {
-      button.disableInteractive();
-      button.setAlpha(0.5);
+    this.answerObjects.forEach(object => {
+      object.disableInteractive();
+      object.setAlpha(0.45);
     });
 
-    this.codeText.setText(
-      'for i in range(5):\n    light_stone(i)'
-    );
+    this.codeText.setText('for i in range(5):\n    light_stone(i)');
 
     let index = 0;
 
@@ -211,31 +208,27 @@ export default class EgyptScene extends Phaser.Scene {
       callback: () => {
         const current = this.stones[index];
 
+        current.glow.setAlpha(0.4);
         current.stone.setFillStyle(0xffd15a);
         current.number.setColor('#573617');
 
         this.tweens.add({
           targets: current.stone,
-          scaleX: 1.15,
-          scaleY: 1.15,
+          scaleX: 1.12,
+          scaleY: 1.12,
           duration: 180,
           yoyo: true,
         });
 
-        this.feedback
-          .setColor('#ffffff')
-          .setText(`i = ${index}: light_stone(${index})`);
-
-        index++;
-
-        this.counter.setText(
-          `Stones powered: ${index} / 5`
+        this.feedback.setColor('#ffffff').setText(
+          `i = ${index}: stone ${index} lights up`
         );
 
+        index++;
+        this.counter.setText(`SUN STONES  ${index} / 5`);
+
         if (index === 5) {
-          this.time.delayedCall(700, () => {
-            this.unlockGate();
-          });
+          this.time.delayedCall(700, () => this.unlockGate());
         }
       },
     });
@@ -244,90 +237,44 @@ export default class EgyptScene extends Phaser.Scene {
   unlockGate() {
     this.completed = true;
     this.solving = false;
-    this.completionShown = false;
 
-    this.gate.setFillStyle(0x28a99b);
+    this.gateOpening.setFillStyle(0x28a99b);
     this.gateLabel.setText('OPEN');
 
-    this.feedback
-      .setColor('#a8ffe3')
-      .setText(
-        'range(5) produces 0, 1, 2, 3, 4: five repetitions!'
-      );
+    this.answerObjects.forEach(object => object.destroy());
+    this.answerObjects = [];
 
-    this.answerButtons.forEach(button => {
-      button.destroy();
-    });
+    this.feedback.setColor('#a8ffe3').setText(
+      '0, 1, 2, 3, 4 — five repetitions. The gate is restored!'
+    );
 
-    this.answerButtons = [];
-
-    const buttonBg = this.add.rectangle(
-      400, 394, 270, 44, 0x72dfc3
-    ).setDepth(10);
-
-    this.add.text(
-      400, 394,
-      'Complete Sun Gate →',
-      {
-        fontFamily: 'Courier New',
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: '#162c3a',
-      }
-    )
-      .setOrigin(0.5)
-      .setDepth(11);
-
-    const clickArea = this.add.zone(
-      400, 394, 270, 44
-    )
-      .setDepth(12)
-      .setInteractive({ useHandCursor: true });
-
-    clickArea.on('pointerover', () => {
-      buttonBg.setFillStyle(0xa8ffe3);
-    });
-
-    clickArea.on('pointerout', () => {
-      buttonBg.setFillStyle(0x72dfc3);
-    });
-
-    clickArea.once('pointerdown', () => {
-      clickArea.disableInteractive();
-      this.showCompletion();
-    });
+    this.makeButton(
+      400, 416, 250, 34,
+      'Enter the Sun Gate →',
+        () => this.scene.start('EgyptTempleScene'),
+    );
   }
 
   showCompletion() {
     if (this.completionShown) return;
-
     this.completionShown = true;
 
-    // Block clicks from reaching the puzzle underneath.
-    this.add.rectangle(
-      400, 275, 800, 450, 0x102b36, 0.97
-    )
-      .setDepth(20)
+    this.add.rectangle(400, 274, 800, 452, 0x102b36, 0.96)
+      .setDepth(30)
       .setInteractive();
 
-    this.add.text(
-      400, 170,
-      'SUN GATE RESTORED!',
-      {
-        fontFamily: 'Courier New',
-        fontSize: '27px',
-        fontStyle: 'bold',
-        color: '#ffe29a',
-      }
-    )
-      .setOrigin(0.5)
-      .setDepth(21);
+    this.add.text(400, 175, 'SUN GATE RESTORED!', {
+      fontFamily: 'Courier New',
+      fontSize: '27px',
+      fontStyle: 'bold',
+      color: '#ffe29a',
+    }).setOrigin(0.5).setDepth(31);
 
     this.add.text(
-      400, 250,
-      'You used a loop to power five stones.\n\n' +
-      'range(n) repeats an action n times,\n' +
-      'with values starting at 0 and ending at n - 1.',
+      400, 255,
+      'You powered five stones with one loop.\n\n' +
+      'range(5) produces 0, 1, 2, 3, 4.\n' +
+      'The stop value, 5, is not included.',
       {
         fontFamily: 'Courier New',
         fontSize: '16px',
@@ -335,35 +282,13 @@ export default class EgyptScene extends Phaser.Scene {
         align: 'center',
         lineSpacing: 8,
       }
-    )
-      .setOrigin(0.5)
-      .setDepth(21);
+    ).setOrigin(0.5).setDepth(31);
 
-    this.add.rectangle(
-      400, 355, 220, 46, 0xf5bd58
-    ).setDepth(21);
-
-    this.add.text(
-      400, 355,
+    this.makeButton(
+      400, 360, 220, 44,
       'Back to City →',
-      {
-        fontFamily: 'Courier New',
-        fontSize: '17px',
-        fontStyle: 'bold',
-        color: '#162c3a',
-      }
-    )
-      .setOrigin(0.5)
-      .setDepth(22);
-
-    const backZone = this.add.zone(
-      400, 355, 220, 46
-    )
-      .setDepth(23)
-      .setInteractive({ useHandCursor: true });
-
-    backZone.once('pointerdown', () => {
-      this.scene.start('MapScene');
-    });
+      () => this.scene.start('MapScene'),
+      32
+    );
   }
 }

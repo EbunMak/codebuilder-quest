@@ -13,6 +13,7 @@ import MissionBriefScene from './scenes/MissionBriefScene.js';
 import RoomScene from './scenes/RoomScene.js';
 import CavernsScene from './scenes/CavernsScene.js';
 import EgyptScene from './scenes/EgyptScene.js';
+import EgyptTempleScene from './scenes/EgyptTempleScene.js'; 
 
 /**
  * Global Socket Instance
@@ -49,6 +50,7 @@ const config = {
     CavernsScene,
     AssessmentScene,
     EgyptScene,
+    EgyptTempleScene,
     MusicScene, // Keep this last so it overlays all other scenes
   ]
 };
